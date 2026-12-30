@@ -45,7 +45,7 @@ export function HomePage() {
   return (
     <main className="space-y-12 pb-8">
       {/* FULL-BLEED HERO WITH REAL PRODUCT PHOTO BACKGROUND SLIDESHOW */}
-      <section className="relative w-full min-h-[500px] sm:min-h-[560px] bg-ash-950 overflow-hidden flex items-end">
+      <section className="relative w-full min-h-[250px] sm:min-h-[280px] bg-ash-950 overflow-hidden flex items-end">
         {/* Background Sliding Images */}
         {SLIDESHOW_PROMOS.map((slide, idx) => {
           const isActive = idx === slideIndex;
@@ -73,15 +73,15 @@ export function HomePage() {
         })}
 
         {/* Hero Foreground Overlay Content */}
-        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 flex flex-col justify-between gap-8 min-h-[500px] sm:min-h-[560px]">
-          <div className="max-w-2xl mt-auto space-y-5">
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col justify-between gap-4 min-h-[250px] sm:min-h-[280px]">
+          <div className="max-w-2xl mt-auto space-y-3">
             <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-medium text-blush-300">
               <span>{currentSlide.eyebrow}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums text-white/90">{currentSlide.priceLabel}</span>
             </div>
 
-            <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-tight tracking-tight">
+            <h1 className="font-display text-2xl sm:text-4xl font-bold text-white leading-tight tracking-tight">
               {currentSlide.title}
             </h1>
 
@@ -89,11 +89,11 @@ export function HomePage() {
               {currentSlide.subtitle}
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="pt-1 flex flex-row flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate(currentSlide.ctaRoute)}
-                className="inline-flex items-center gap-2 h-12 px-6 bg-blush-500 text-white text-sm font-semibold hover:bg-blush-600 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 h-10 px-4 sm:px-5 bg-blush-500 text-white text-sm font-semibold hover:bg-blush-600 transition-colors whitespace-nowrap"
               >
                 {currentSlide.ctaLabel}
                 <ArrowRight className="w-4 h-4" />
@@ -102,7 +102,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => navigate(currentSlide.secondaryRoute)}
-                className="inline-flex items-center gap-2 h-12 px-6 bg-white/10 backdrop-blur-sm border border-white/40 text-white text-sm font-semibold hover:bg-white hover:text-ash-900 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 h-10 px-4 sm:px-5 bg-white/10 backdrop-blur-sm border border-white/40 text-white text-sm font-semibold hover:bg-white hover:text-ash-900 transition-colors whitespace-nowrap"
               >
                 <Building2 className="w-4 h-4" />
                 {currentSlide.secondaryLabel}
@@ -111,7 +111,7 @@ export function HomePage() {
           </div>
 
           {/* Slide Navigation Controls */}
-          <div className="flex items-center justify-between gap-4 pt-4 border-t border-white/15">
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/15">
             <div className="flex items-center gap-2" role="tablist" aria-label="Hero slideshow">
               {SLIDESHOW_PROMOS.map((slide, idx) => (
                 <button
