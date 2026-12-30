@@ -71,12 +71,12 @@ export function HorizontalSlider({
       {/* Horizontal scroll-snap track */}
       <div
         ref={trackRef}
-        className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-smooth"
+        className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-smooth"
       >
         {React.Children.map(children, (child, index) => (
           <div
             key={index}
-            className="w-[270px] sm:w-[295px] lg:w-[304px] shrink-0 snap-start flex flex-col"
+            className="w-[190px] sm:w-[220px] lg:w-[240px] shrink-0 snap-start flex flex-col"
           >
             {child}
           </div>
