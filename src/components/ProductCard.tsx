@@ -26,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
         />
       </button>
 
-      <div className="p-3 flex flex-col flex-1 gap-1.5">
+      <div className="p-2 sm:p-2.5 flex flex-col flex-1 gap-1">
         <div className="text-[10px] sm:text-xs text-ash-500 flex items-center gap-1 truncate">
           <span>{product.category}</span>
           <span aria-hidden="true">·</span>
@@ -38,13 +38,13 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           type="button"
           onClick={() => navigate(`/product/${product.slug}`)}
-          className="text-left font-display text-sm sm:text-base font-semibold text-ash-900 hover:text-blush-700 transition-colors line-clamp-2 leading-snug"
+          className="text-left font-display text-xs sm:text-sm font-semibold text-ash-900 hover:text-blush-700 transition-colors line-clamp-2 leading-snug"
         >
           {product.name}
         </button>
 
         <div className="mt-auto pt-1.5 flex flex-wrap items-baseline gap-1.5">
-          <span className="font-mono tabular-nums text-sm sm:text-base font-semibold text-ash-900">
+          <span className="font-mono tabular-nums text-xs sm:text-sm font-semibold text-ash-900">
             {formatNgn(product.price)}
           </span>
           {product.originalPrice && product.originalPrice > product.price && (
@@ -63,7 +63,7 @@ export function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={product.stock <= 0}
             onClick={() => addToCart(product, 1)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2 bg-ash-900 text-white text-[10px] sm:text-xs font-medium hover:bg-blush-700 disabled:bg-ash-200 disabled:text-ash-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 h-7 sm:h-8 px-1.5 bg-ash-900 text-white text-[9px] sm:text-[11px] font-medium hover:bg-blush-700 disabled:bg-ash-200 disabled:text-ash-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
             <ShoppingBag className="w-3 h-3" />
             {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
