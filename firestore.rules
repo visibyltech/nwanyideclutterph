@@ -1,0 +1,515 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdminEmail() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'usitakatelvin@gmail.com' ||
+        request.auth.token.email == 'nwanyideclutterph1@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringBounded(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0 && val <= 10000000000;
+    }
+
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0 && val <= 10000000000;
+    }
+
+    function isBoundedStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 500));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'email', 'phone', 'address', 'city', 'state', 'role', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isStringBounded(data.fullName, 1, 120)
+        && isStringBounded(data.email, 3, 160)
+        && isOptionalStringBounded(data, 'phone', 32)
+        && isOptionalStringBounded(data, 'address', 240)
+        && isOptionalStringBounded(data, 'city', 80)
+        && isOptionalStringBounded(data, 'state', 80)
+        && data.role in ['customer', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && isStringBounded(data.email, 3, 160)
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll(['id', 'slug', 'name', 'category', 'condition', 'price', 'stock', 'description', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'name', 'category', 'condition', 'price', 'originalPrice', 'stock', 'description', 'highlights', 'imageUrls', 'visualKey', 'featured', 'active', 'createdAt', 'updatedAt'])
+        && data.id == productId
+        && isValidId(data.slug)
+        && isStringBounded(data.name, 2, 160)
+        && data.category in ['Living Room', 'Kitchen', 'Appliances', 'Bedroom', 'Electronics', 'Office', 'Dining', 'Decor']
+        && data.condition in ['Mint', 'Neatly Used', 'Refurbished', 'Fair']
+        && isPositiveNumber(data.price)
+        && (!('originalPrice' in data) || isNonNegativeNumber(data.originalPrice))
+        && isNonNegativeNumber(data.stock)
+        && isStringBounded(data.description, 1, 2000)
+        && (!('highlights' in data) || isBoundedStringList(data.highlights, 10))
+        && (!('imageUrls' in data) || isBoundedStringList(data.imageUrls, 8))
+        && isOptionalStringBounded(data, 'visualKey', 64)
+        && (!('featured' in data) || data.featured is bool)
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll(['id', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'deliveryAddress', 'items', 'totalAmount', 'amountPaid', 'balanceRemaining', 'paymentMethod', 'orderStatus', 'paymentStatus', 'financingStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'deliveryAddress', 'items', 'totalAmount', 'amountPaid', 'balanceRemaining', 'paymentMethod', 'orderStatus', 'paymentStatus', 'financingStatus', 'bnplProviderNote', 'installmentPlanId', 'lastPaystackReference', 'createdAt', 'updatedAt'])
+        && data.id == orderId
+        && isValidId(data.userId)
+        && isStringBounded(data.customerName, 1, 120)
+        && isStringBounded(data.customerEmail, 3, 160)
+        && isStringBounded(data.customerPhone, 5, 32)
+        && isStringBounded(data.deliveryAddress, 3, 240)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map
+        && isPositiveNumber(data.totalAmount)
+        && isNonNegativeNumber(data.amountPaid)
+        && isNonNegativeNumber(data.balanceRemaining)
+        && data.paymentMethod in ['buy_now', 'pay_small_small', 'bnpl']
+        && data.orderStatus in ['pending', 'processing', 'ready_for_pickup', 'delivered', 'cancelled']
+        && data.paymentStatus in ['unpaid', 'partial', 'paid', 'failed', 'refunded']
+        && data.financingStatus in ['not_applicable', 'application_submitted', 'under_review', 'approved', 'declined', 'settled']
+        && isOptionalStringBounded(data, 'bnplProviderNote', 400)
+        && isOptionalStringBounded(data, 'installmentPlanId', 128)
+        && isOptionalStringBounded(data, 'lastPaystackReference', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInstallmentPlan(data, planId) {
+      return data.keys().hasAll(['id', 'orderId', 'userId', 'totalAmount', 'amountPaid', 'balanceRemaining', 'frequency', 'installmentAmount', 'totalInstallments', 'paidInstallments', 'estimatedCompletionDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderId', 'userId', 'customerName', 'customerEmail', 'totalAmount', 'amountPaid', 'balanceRemaining', 'frequency', 'installmentAmount', 'totalInstallments', 'paidInstallments', 'estimatedCompletionDate', 'nextDueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.id == planId
+        && isValidId(data.orderId)
+        && isValidId(data.userId)
+        && isOptionalStringBounded(data, 'customerName', 120)
+        && isOptionalStringBounded(data, 'customerEmail', 160)
+        && isPositiveNumber(data.totalAmount)
+        && isNonNegativeNumber(data.amountPaid)
+        && isNonNegativeNumber(data.balanceRemaining)
+        && data.frequency in ['daily', 'weekly', 'monthly']
+        && isPositiveNumber(data.installmentAmount)
+        && isPositiveNumber(data.totalInstallments)
+        && isNonNegativeNumber(data.paidInstallments)
+        && isStringBounded(data.estimatedCompletionDate, 4, 40)
+        && isOptionalStringBounded(data, 'nextDueDate', 40)
+        && data.status in ['active', 'completed', 'defaulted', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data, propertyId) {
+      return data.keys().hasAll(['id', 'slug', 'title', 'listingType', 'propertyType', 'location', 'price', 'inspectionFee', 'requiredDeposit', 'allowInstallments', 'bedrooms', 'bathrooms', 'availability', 'description', 'agentName', 'agentPhone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'slug', 'title', 'listingType', 'propertyType', 'location', 'price', 'inspectionFee', 'requiredDeposit', 'allowInstallments', 'defaultFrequency', 'defaultInstallmentAmount', 'defaultDurationCount', 'bedrooms', 'bathrooms', 'sizeSqm', 'availability', 'reservedByUserId', 'description', 'features', 'amenities', 'imageUrls', 'visualKey', 'agentName', 'agentPhone', 'featured', 'createdAt', 'updatedAt'])
+        && data.id == propertyId
+        && isValidId(data.slug)
+        && isStringBounded(data.title, 2, 160)
+        && data.listingType in ['sale', 'rent']
+        && data.propertyType in ['Duplex', 'Apartment', 'Bungalow', 'Land', 'Commercial', 'Terrace']
+        && isStringBounded(data.location, 2, 160)
+        && isPositiveNumber(data.price)
+        && isNonNegativeNumber(data.inspectionFee)
+        && isNonNegativeNumber(data.requiredDeposit)
+        && data.allowInstallments is bool
+        && (!('defaultFrequency' in data) || data.defaultFrequency in ['daily', 'weekly', 'monthly'])
+        && (!('defaultInstallmentAmount' in data) || isNonNegativeNumber(data.defaultInstallmentAmount))
+        && (!('defaultDurationCount' in data) || isNonNegativeNumber(data.defaultDurationCount))
+        && isNonNegativeNumber(data.bedrooms)
+        && isNonNegativeNumber(data.bathrooms)
+        && (!('sizeSqm' in data) || isNonNegativeNumber(data.sizeSqm))
+        && data.availability in ['available', 'reserved', 'sold', 'rented']
+        && isOptionalStringBounded(data, 'reservedByUserId', 128)
+        && isStringBounded(data.description, 1, 2400)
+        && (!('features' in data) || isBoundedStringList(data.features, 15))
+        && (!('amenities' in data) || isBoundedStringList(data.amenities, 15))
+        && (!('imageUrls' in data) || isBoundedStringList(data.imageUrls, 10))
+        && isOptionalStringBounded(data, 'visualKey', 64)
+        && isStringBounded(data.agentName, 1, 100)
+        && isStringBounded(data.agentPhone, 5, 32)
+        && (!('featured' in data) || data.featured is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInspectionBooking(data, bookingId) {
+      return data.keys().hasAll(['id', 'propertyId', 'propertyTitle', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'preferredDate', 'preferredTime', 'inspectionFee', 'feePaymentStatus', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'propertyId', 'propertyTitle', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'preferredDate', 'preferredTime', 'inspectionFee', 'feePaymentStatus', 'paystackReference', 'notes', 'status', 'adminNote', 'createdAt', 'updatedAt'])
+        && data.id == bookingId
+        && isValidId(data.propertyId)
+        && isStringBounded(data.propertyTitle, 1, 160)
+        && isValidId(data.userId)
+        && isStringBounded(data.customerName, 1, 120)
+        && isStringBounded(data.customerEmail, 3, 160)
+        && isStringBounded(data.customerPhone, 5, 32)
+        && isStringBounded(data.preferredDate, 4, 32)
+        && isStringBounded(data.preferredTime, 2, 32)
+        && isNonNegativeNumber(data.inspectionFee)
+        && data.feePaymentStatus in ['free', 'unpaid', 'paid']
+        && isOptionalStringBounded(data, 'paystackReference', 128)
+        && isOptionalStringBounded(data, 'notes', 600)
+        && data.status in ['pending', 'approved', 'rescheduled', 'rejected', 'completed']
+        && isOptionalStringBounded(data, 'adminNote', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPropertyReservation(data, reservationId) {
+      return data.keys().hasAll(['id', 'propertyId', 'propertyTitle', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'totalPrice', 'requiredDeposit', 'amountPaid', 'balanceRemaining', 'paymentMode', 'reservationStatus', 'paymentStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'propertyId', 'propertyTitle', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'totalPrice', 'requiredDeposit', 'amountPaid', 'balanceRemaining', 'paymentMode', 'frequency', 'installmentAmount', 'durationCount', 'nextDueDate', 'reservationStatus', 'paymentStatus', 'lastPaystackReference', 'createdAt', 'updatedAt'])
+        && data.id == reservationId
+        && isValidId(data.propertyId)
+        && isStringBounded(data.propertyTitle, 1, 160)
+        && isValidId(data.userId)
+        && isStringBounded(data.customerName, 1, 120)
+        && isStringBounded(data.customerEmail, 3, 160)
+        && isStringBounded(data.customerPhone, 5, 32)
+        && isPositiveNumber(data.totalPrice)
+        && isNonNegativeNumber(data.requiredDeposit)
+        && isNonNegativeNumber(data.amountPaid)
+        && isNonNegativeNumber(data.balanceRemaining)
+        && data.paymentMode in ['deposit_only', 'installment_plan', 'full_payment']
+        && (!('frequency' in data) || data.frequency in ['daily', 'weekly', 'monthly'])
+        && (!('installmentAmount' in data) || isNonNegativeNumber(data.installmentAmount))
+        && (!('durationCount' in data) || isNonNegativeNumber(data.durationCount))
+        && isOptionalStringBounded(data, 'nextDueDate', 40)
+        && data.reservationStatus in ['pending_deposit', 'pending_approval', 'approved', 'rejected', 'completed', 'cancelled']
+        && data.paymentStatus in ['unpaid', 'deposit_paid', 'in_progress', 'fully_paid']
+        && isOptionalStringBounded(data, 'lastPaystackReference', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data, paymentId) {
+      return data.keys().hasAll(['id', 'reference', 'userId', 'customerName', 'customerEmail', 'division', 'purpose', 'targetId', 'targetLabel', 'amount', 'currency', 'status', 'verifiedByServer', 'receiptNumber', 'createdAt'])
+        && data.keys().hasOnly(['id', 'reference', 'userId', 'customerName', 'customerEmail', 'division', 'purpose', 'targetId', 'targetLabel', 'amount', 'currency', 'channel', 'status', 'gatewayResponse', 'verifiedByServer', 'receiptNumber', 'createdAt'])
+        && data.id == paymentId
+        && data.reference == paymentId
+        && isValidId(data.reference)
+        && isValidId(data.userId)
+        && isStringBounded(data.customerName, 1, 120)
+        && isStringBounded(data.customerEmail, 3, 160)
+        && data.division in ['store', 'real_estate']
+        && data.purpose in ['store_buy_now', 'store_installment', 'store_bnpl_downpayment', 'property_inspection', 'property_deposit', 'property_installment', 'property_full_payment']
+        && isValidId(data.targetId)
+        && isStringBounded(data.targetLabel, 1, 180)
+        && isPositiveNumber(data.amount)
+        && data.currency == 'NGN'
+        && isOptionalStringBounded(data, 'channel', 40)
+        && data.status in ['pending', 'success', 'failed', 'abandoned']
+        && isOptionalStringBounded(data, 'gatewayResponse', 240)
+        && data.verifiedByServer is bool
+        && isStringBounded(data.receiptNumber, 4, 64)
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII isolated strictly to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isSignedIn() && request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'customer' || isAdminEmail());
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'address', 'city', 'state', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins RBAC marker collection
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isSignedIn() && request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid)
+        && isAdmin()
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().grantedAt == request.time;
+      allow update, delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // Public Store Catalog (Admin-only writes)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming(), productId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming(), productId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Store Orders (Owner or Admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().orderStatus == 'pending'
+        && incoming().amountPaid == 0
+        && incoming().balanceRemaining == incoming().totalAmount
+        && incoming().paymentStatus == 'unpaid'
+        && (
+          (incoming().paymentMethod == 'bnpl' && incoming().financingStatus == 'application_submitted') ||
+          (incoming().paymentMethod != 'bnpl' && incoming().financingStatus == 'not_applicable')
+        );
+      allow update: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().orderStatus != 'cancelled'
+            && existing().orderStatus != 'delivered'
+            && incoming().financingStatus == existing().financingStatus
+            && incoming().amountPaid >= existing().amountPaid
+            && incoming().amountPaid <= incoming().totalAmount
+            && incoming().balanceRemaining == incoming().totalAmount - incoming().amountPaid
+            && (incoming().paymentStatus != 'paid' || incoming().amountPaid == incoming().totalAmount)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'balanceRemaining', 'paymentStatus', 'lastPaystackReference', 'installmentPlanId', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Store Pay Small Small Installment Plans
+    match /storeInstallmentPlans/{planId} {
+      allow get: if isValidId(planId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(planId)
+        && isVerifiedUser()
+        && isValidInstallmentPlan(incoming(), planId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().amountPaid == 0
+        && incoming().paidInstallments == 0
+        && incoming().balanceRemaining == incoming().totalAmount
+        && incoming().status == 'active'
+        && exists(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.userId == request.auth.uid;
+      allow update: if isValidId(planId)
+        && isVerifiedUser()
+        && isValidInstallmentPlan(incoming(), planId)
+        && incoming().id == existing().id
+        && incoming().orderId == existing().orderId
+        && incoming().userId == existing().userId
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'active'
+            && incoming().amountPaid >= existing().amountPaid
+            && incoming().amountPaid <= incoming().totalAmount
+            && incoming().paidInstallments >= existing().paidInstallments
+            && incoming().balanceRemaining == incoming().totalAmount - incoming().amountPaid
+            && (incoming().status != 'completed' || incoming().amountPaid == incoming().totalAmount)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'balanceRemaining', 'paidInstallments', 'nextDueDate', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    // Public Real Estate Catalog (Admin-only writes prevent double reservation)
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId);
+      allow list: if true;
+      allow create: if isValidId(propertyId)
+        && isAdmin()
+        && isValidProperty(incoming(), propertyId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(propertyId)
+        && isAdmin()
+        && isValidProperty(incoming(), propertyId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(propertyId) && isAdmin();
+    }
+
+    // Property Inspection Bookings
+    match /inspectionBookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidInspectionBooking(incoming(), bookingId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'pending'
+        && ((incoming().inspectionFee == 0 && incoming().feePaymentStatus == 'free') || (incoming().inspectionFee > 0 && incoming().feePaymentStatus == 'unpaid'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/properties/$(incoming().propertyId));
+      allow update: if isValidId(bookingId)
+        && isVerifiedUser()
+        && isValidInspectionBooking(incoming(), bookingId)
+        && incoming().id == existing().id
+        && incoming().propertyId == existing().propertyId
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status in ['pending', 'rescheduled']
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['feePaymentStatus', 'paystackReference', 'notes', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Property Reservations & Installment Plans
+    match /propertyReservations/{reservationId} {
+      allow get: if isValidId(reservationId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidPropertyReservation(incoming(), reservationId)
+        && incoming().userId == request.auth.uid
+        && incoming().reservationStatus == 'pending_deposit'
+        && incoming().paymentStatus == 'unpaid'
+        && incoming().amountPaid == 0
+        && incoming().balanceRemaining == incoming().totalPrice
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/properties/$(incoming().propertyId))
+        && get(/databases/$(database)/documents/properties/$(incoming().propertyId)).data.availability == 'available';
+      allow update: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidPropertyReservation(incoming(), reservationId)
+        && incoming().id == existing().id
+        && incoming().propertyId == existing().propertyId
+        && incoming().userId == existing().userId
+        && incoming().totalPrice == existing().totalPrice
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().reservationStatus in ['pending_deposit', 'pending_approval', 'approved']
+            && incoming().reservationStatus in ['pending_deposit', 'pending_approval', 'approved']
+            && incoming().amountPaid >= existing().amountPaid
+            && incoming().amountPaid <= incoming().totalPrice
+            && incoming().balanceRemaining == incoming().totalPrice - incoming().amountPaid
+            && (incoming().paymentStatus != 'fully_paid' || incoming().amountPaid == incoming().totalPrice)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['amountPaid', 'balanceRemaining', 'paymentStatus', 'reservationStatus', 'lastPaystackReference', 'nextDueDate', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(reservationId) && isAdmin();
+    }
+
+    // Verified Paystack Payment Ledger (Immutable once written, keyed by Paystack reference)
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(paymentId)
+        && isVerifiedUser()
+        && isValidPaymentRecord(incoming(), paymentId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(paymentId)
+        && isAdmin()
+        && isValidPaymentRecord(incoming(), paymentId)
+        && incoming().id == existing().id
+        && incoming().reference == existing().reference
+        && incoming().userId == existing().userId
+        && incoming().amount == existing().amount
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Nwanyi Declutter Global",
+  "description": "Neatly used household properties marketplace and real estate sales, rentals, and management platform with Paystack checkout, Pay Small Small installments, BNPL tracking, and property inspection bookings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

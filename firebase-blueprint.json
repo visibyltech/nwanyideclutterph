@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private customer or admin profile with PII isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "RBAC admin marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "Product": {
+      "title": "Store Product",
+      "description": "Neatly used household item available for purchase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 140, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Living Room", "Kitchen", "Appliances", "Bedroom", "Electronics", "Office", "Dining", "Decor"] },
+        "condition": { "type": "string", "enum": ["Mint", "Neatly Used", "Refurbished", "Fair"] },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "description": { "type": "string", "maxLength": 2000 },
+        "highlights": { "type": "array" },
+        "imageUrls": { "type": "array" },
+        "visualKey": { "type": "string", "maxLength": 64 },
+        "featured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "name", "category", "condition", "price", "stock", "description", "active", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Store Order",
+      "description": "Customer order supporting Buy Now, Pay Small Small, and BNPL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "deliveryAddress": { "type": "string", "maxLength": 240 },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceRemaining": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["buy_now", "pay_small_small", "bnpl"] },
+        "orderStatus": { "type": "string", "enum": ["pending", "processing", "ready_for_pickup", "delivered", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "failed", "refunded"] },
+        "financingStatus": { "type": "string", "enum": ["not_applicable", "application_submitted", "under_review", "approved", "declined", "settled"] },
+        "bnplProviderNote": { "type": "string", "maxLength": 400 },
+        "installmentPlanId": { "type": "string", "maxLength": 128 },
+        "lastPaystackReference": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "customerName", "customerEmail", "customerPhone", "deliveryAddress", "items", "totalAmount", "amountPaid", "balanceRemaining", "paymentMethod", "orderStatus", "paymentStatus", "financingStatus", "createdAt", "updatedAt"]
+    },
+    "StoreInstallmentPlan": {
+      "title": "Store Installment Plan",
+      "description": "Pay Small Small installment plan with schedule and ledger.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceRemaining": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "installmentAmount": { "type": "number" },
+        "totalInstallments": { "type": "number" },
+        "paidInstallments": { "type": "number" },
+        "estimatedCompletionDate": { "type": "string", "maxLength": 40 },
+        "nextDueDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "completed", "defaulted", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "userId", "totalAmount", "amountPaid", "balanceRemaining", "frequency", "installmentAmount", "totalInstallments", "paidInstallments", "estimatedCompletionDate", "status", "createdAt", "updatedAt"]
+    },
+    "Property": {
+      "title": "Real Estate Property",
+      "description": "Property listing for sale, rent, shortlet, or land.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 140, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "listingType": { "type": "string", "enum": ["sale", "rent"] },
+        "propertyType": { "type": "string", "enum": ["Duplex", "Apartment", "Bungalow", "Land", "Commercial", "Terrace"] },
+        "location": { "type": "string", "maxLength": 160 },
+        "price": { "type": "number" },
+        "inspectionFee": { "type": "number" },
+        "requiredDeposit": { "type": "number" },
+        "allowInstallments": { "type": "boolean" },
+        "defaultFrequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "defaultInstallmentAmount": { "type": "number" },
+        "defaultDurationCount": { "type": "number" },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "sizeSqm": { "type": "number" },
+        "availability": { "type": "string", "enum": ["available", "reserved", "sold", "rented"] },
+        "reservedByUserId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 2400 },
+        "features": { "type": "array" },
+        "amenities": { "type": "array" },
+        "imageUrls": { "type": "array" },
+        "visualKey": { "type": "string", "maxLength": 64 },
+        "agentName": { "type": "string", "maxLength": 100 },
+        "agentPhone": { "type": "string", "maxLength": 32 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "listingType", "propertyType", "location", "price", "inspectionFee", "requiredDeposit", "allowInstallments", "bedrooms", "bathrooms", "availability", "description", "agentName", "agentPhone", "createdAt", "updatedAt"]
+    },
+    "InspectionBooking": {
+      "title": "Property Inspection Booking",
+      "description": "Customer inspection appointment request and admin approval status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyTitle": { "type": "string", "maxLength": 160 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "preferredDate": { "type": "string", "maxLength": 32 },
+        "preferredTime": { "type": "string", "maxLength": 32 },
+        "inspectionFee": { "type": "number" },
+        "feePaymentStatus": { "type": "string", "enum": ["free", "unpaid", "paid"] },
+        "paystackReference": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rescheduled", "rejected", "completed"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "propertyId", "propertyTitle", "userId", "customerName", "customerEmail", "customerPhone", "preferredDate", "preferredTime", "inspectionFee", "feePaymentStatus", "status", "createdAt", "updatedAt"]
+    },
+    "PropertyReservation": {
+      "title": "Property Reservation & Installment Plan",
+      "description": "Property deposit reservation and installment tracking record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "propertyTitle": { "type": "string", "maxLength": 160 },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "customerPhone": { "type": "string", "maxLength": 32 },
+        "totalPrice": { "type": "number" },
+        "requiredDeposit": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceRemaining": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["deposit_only", "installment_plan", "full_payment"] },
+        "frequency": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+        "installmentAmount": { "type": "number" },
+        "durationCount": { "type": "number" },
+        "nextDueDate": { "type": "string", "maxLength": 40 },
+        "reservationStatus": { "type": "string", "enum": ["pending_deposit", "pending_approval", "approved", "rejected", "completed", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "deposit_paid", "in_progress", "fully_paid"] },
+        "lastPaystackReference": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "propertyId", "propertyTitle", "userId", "customerName", "customerEmail", "customerPhone", "totalPrice", "requiredDeposit", "amountPaid", "balanceRemaining", "paymentMode", "reservationStatus", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "Payment Ledger Record",
+      "description": "Immutable verified Paystack transaction ledger entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reference": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "division": { "type": "string", "enum": ["store", "real_estate"] },
+        "purpose": { "type": "string", "enum": ["store_buy_now", "store_installment", "store_bnpl_downpayment", "property_inspection", "property_deposit", "property_installment", "property_full_payment"] },
+        "targetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetLabel": { "type": "string", "maxLength": 180 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["NGN"] },
+        "channel": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pending", "success", "failed", "abandoned"] },
+        "gatewayResponse": { "type": "string", "maxLength": 240 },
+        "verifiedByServer": { "type": "boolean" },
+        "receiptNumber": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reference", "userId", "customerName", "customerEmail", "division", "purpose", "targetId", "targetLabel", "amount", "currency", "status", "verifiedByServer", "receiptNumber", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profiles containing PII; strictly restricted to owner or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Admin role markers keyed by UID."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Publicly readable store catalog; admin-only writes."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "Order" },
+      "description": "Customer store orders; readable by owner or admin."
+    },
+    "/storeInstallmentPlans/{planId}": {
+      "schema": { "$ref": "StoreInstallmentPlan" },
+      "description": "Pay Small Small installment tracking plans; readable by owner or admin."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "Property" },
+      "description": "Publicly readable real estate catalog; admin-only writes."
+    },
+    "/inspectionBookings/{bookingId}": {
+      "schema": { "$ref": "InspectionBooking" },
+      "description": "Property inspection appointments; readable by owner or admin."
+    },
+    "/propertyReservations/{reservationId}": {
+      "schema": { "$ref": "PropertyReservation" },
+      "description": "Property reservation deposits and installment plans; readable by owner or admin."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "PaymentRecord" },
+      "description": "Verified Paystack payment ledger records keyed by Paystack reference."
+    }
+  }
+}
