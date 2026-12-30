@@ -16,7 +16,7 @@ export function ProductCard({ product }: { product: Product }) {
       <button
         type="button"
         onClick={() => navigate(`/product/${product.slug}`)}
-        className="block w-full aspect-[4/3] overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blush-500"
+        className="block w-full aspect-square overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blush-500"
       >
         <VisualAsset
           imageUrl={product.imageUrls?.[0]}
@@ -26,8 +26,8 @@ export function ProductCard({ product }: { product: Product }) {
         />
       </button>
 
-      <div className="p-4 flex flex-col flex-1 gap-2">
-        <div className="text-xs text-ash-500 flex items-center gap-1.5 truncate">
+      <div className="p-3 flex flex-col flex-1 gap-1.5">
+        <div className="text-[10px] sm:text-xs text-ash-500 flex items-center gap-1 truncate">
           <span>{product.category}</span>
           <span aria-hidden="true">·</span>
           <span>{product.condition}</span>
@@ -38,40 +38,40 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           type="button"
           onClick={() => navigate(`/product/${product.slug}`)}
-          className="text-left font-display text-base font-semibold text-ash-900 hover:text-blush-700 transition-colors line-clamp-2 leading-snug"
+          className="text-left font-display text-sm sm:text-base font-semibold text-ash-900 hover:text-blush-700 transition-colors line-clamp-2 leading-snug"
         >
           {product.name}
         </button>
 
-        <div className="mt-auto pt-2 flex items-baseline gap-2">
-          <span className="font-mono tabular-nums text-base font-semibold text-ash-900">
+        <div className="mt-auto pt-1.5 flex flex-wrap items-baseline gap-1.5">
+          <span className="font-mono tabular-nums text-sm sm:text-base font-semibold text-ash-900">
             {formatNgn(product.price)}
           </span>
           {product.originalPrice && product.originalPrice > product.price && (
-            <span className="font-mono tabular-nums text-xs text-ash-400 line-through">
+            <span className="font-mono tabular-nums text-[10px] sm:text-xs text-ash-400 line-through">
               {formatNgn(product.originalPrice)}
             </span>
           )}
         </div>
 
-        <p className="text-xs text-ash-500">
+        <p className="text-[10px] sm:text-xs text-ash-500">
           Pay Small Small from <span className="font-mono tabular-nums text-blush-700">{formatNgn(Math.min(5000, dailyPreview))}/day</span>
         </p>
 
-        <div className="pt-2 flex items-center gap-2">
+        <div className="pt-1.5 flex items-center gap-1.5">
           <button
             type="button"
             disabled={product.stock <= 0}
             onClick={() => addToCart(product, 1)}
-            className="flex-1 inline-flex items-center justify-center gap-2 h-10 px-3 bg-ash-900 text-white text-xs font-medium hover:bg-blush-700 disabled:bg-ash-200 disabled:text-ash-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-2 bg-ash-900 text-white text-[10px] sm:text-xs font-medium hover:bg-blush-700 disabled:bg-ash-200 disabled:text-ash-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
+            <ShoppingBag className="w-3 h-3" />
             {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
           </button>
           <button
             type="button"
             onClick={() => navigate(`/product/${product.slug}`)}
-            className="h-10 px-3 border border-ash-200 text-xs font-medium text-ash-700 hover:border-ash-400 hover:text-ash-900 transition-colors whitespace-nowrap"
+            className="h-8 sm:h-9 px-2 border border-ash-200 text-[10px] sm:text-xs font-medium text-ash-700 hover:border-ash-400 hover:text-ash-900 transition-colors whitespace-nowrap"
           >
             Details
           </button>
